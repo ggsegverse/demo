@@ -19,16 +19,24 @@ ggsegverse_brand <- yaml::read_yaml(app_file("brand/ggsegverse-brand.yml"))
 #' A role the brand does not name falls back to the palette swatch of the same
 #' name, which is how `warning` resolves -- the brand lists the swatch but no
 #' role for it, and the pkgdown sites use it as an accent all the same.
-brand_colour <- function(role, mode = c("light", "dark"),
-                         brand = ggsegverse_brand) {
+brand_colour <- function(
+  role,
+  mode = c("light", "dark"),
+  brand = ggsegverse_brand
+) {
   mode <- match.arg(mode)
   value <- brand$color[[role]] %||% role
-  if (is.list(value)) value <- value[[mode]]
+  if (is.list(value)) {
+    value <- value[[mode]]
+  }
   resolved <- brand$color$palette[[value]] %||% value
   if (!grepl("^#", resolved)) {
     cli::cli_abort(c(
       "Cannot resolve brand colour {.val {role}}.",
-      "i" = "{.file brand/ggsegverse-brand.yml} has no such role and no palette swatch named {.val {value}}."
+      "i" = paste(
+        "{.file brand/ggsegverse-brand.yml} has no such role",
+        "and no palette swatch named {.val {value}}."
+      )
     ))
   }
   resolved
@@ -42,7 +50,9 @@ brand_palette <- function(brand = ggsegverse_brand) {
 #' The font family for a typography role (base, headings, monospace)
 brand_font <- function(role, brand = ggsegverse_brand) {
   family <- brand$typography[[role]]
-  if (is.list(family)) family <- family$family
+  if (is.list(family)) {
+    family <- family$family
+  }
   family
 }
 
@@ -69,8 +79,13 @@ brand_font_spec <- function(role, brand = ggsegverse_brand) {
 brand_sass_variables <- function(brand = ggsegverse_brand) {
   palette <- brand_palette(brand)
   roles <- c("primary", "secondary", "tertiary", "foreground", "background")
-  dark <- vapply(roles, brand_colour, character(1), mode = "dark",
-                 brand = brand)
+  dark <- vapply(
+    roles,
+    brand_colour,
+    character(1),
+    mode = "dark",
+    brand = brand
+  )
   c(
     stats::setNames(
       as.list(unname(palette)),
@@ -118,9 +133,11 @@ brand_logo_roles_inverted <- TRUE
 #'
 #' Keyed by the colour mode the logo is shown *on*: light mode wants the
 #' dark-ink artwork.
-brand_logo <- function(size = c("medium", "small"),
-                       mode = c("light", "dark"),
-                       brand = ggsegverse_brand) {
+brand_logo <- function(
+  size = c("medium", "small"),
+  mode = c("light", "dark"),
+  brand = ggsegverse_brand
+) {
   size <- match.arg(size)
   mode <- match.arg(mode)
   if (brand_logo_roles_inverted) {
@@ -136,13 +153,21 @@ ggsegverse_footer <- function(brand = ggsegverse_brand) {
     tags$span(
       tags$img(src = brand_logo("small", "dark", brand), alt = "ggsegverse"),
       " Part of the ",
-      tags$a(href = brand$meta$link, target = "_blank", rel = "noopener",
-             tags$strong(brand$meta$name)),
+      tags$a(
+        href = brand$meta$link,
+        target = "_blank",
+        rel = "noopener",
+        tags$strong(brand$meta$name)
+      ),
       " — Gross Geometry Brain Segmentation Universe"
     ),
     tags$span(
-      tags$a(href = "https://github.com/ggsegverse", target = "_blank",
-             rel = "noopener", "Source on GitHub")
+      tags$a(
+        href = "https://github.com/ggsegverse",
+        target = "_blank",
+        rel = "noopener",
+        "Source on GitHub"
+      )
     )
   )
 }

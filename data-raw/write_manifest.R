@@ -7,10 +7,12 @@
 # https://docs.posit.co/connect-cloud/user/platform/r.html
 max_connect_cloud_r <- "4.6.0"
 
-options(repos = c(
-  ggsegverse = "https://ggsegverse.r-universe.dev",
-  CRAN = "https://cloud.r-project.org"
-))
+options(
+  repos = c(
+    ggsegverse = "https://ggsegverse.r-universe.dev",
+    CRAN = "https://cloud.r-project.org"
+  )
+)
 
 rsconnect::writeManifest(
   appDir = ".",
@@ -29,8 +31,11 @@ rsconnect::writeManifest(
 manifest <- jsonlite::fromJSON("manifest.json", simplifyVector = FALSE)
 if (package_version(manifest$platform) > package_version(max_connect_cloud_r)) {
   message(
-    "Pinning manifest platform from ", manifest$platform,
-    " to ", max_connect_cloud_r, " (Connect Cloud's maximum)."
+    "Pinning manifest platform from ",
+    manifest$platform,
+    " to ",
+    max_connect_cloud_r,
+    " (Connect Cloud's maximum)."
   )
   manifest$platform <- max_connect_cloud_r
   jsonlite::write_json(

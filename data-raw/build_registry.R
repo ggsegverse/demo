@@ -12,7 +12,10 @@ registry_packages <- function() {
     repos = "https://ggsegverse.r-universe.dev"
   ))
   installed <- rownames(installed.packages())
-  atlas_pkgs <- intersect(grep("^ggseg[A-Z]", installed, value = TRUE), deployable)
+  atlas_pkgs <- intersect(
+    grep("^ggseg[A-Z]", installed, value = TRUE),
+    deployable
+  )
   c(core_package, sort(atlas_pkgs))
 }
 
@@ -34,9 +37,13 @@ atlas_entries <- function(pkg) {
   ns <- asNamespace(pkg)
   entries <- lapply(getNamespaceExports(pkg), function(nm) {
     fn <- get(nm, envir = ns)
-    if (!is.function(fn) || length(formals(fn)) > 0) return(NULL)
+    if (!is.function(fn) || length(formals(fn)) > 0) {
+      return(NULL)
+    }
     atlas <- call_atlas(fn)
-    if (is.null(atlas) || !is_ggseg_atlas(atlas)) return(NULL)
+    if (is.null(atlas) || !is_ggseg_atlas(atlas)) {
+      return(NULL)
+    }
     describe_atlas(atlas, pkg, nm)
   })
   do.call(rbind, Filter(Negate(is.null), entries))
@@ -70,7 +77,9 @@ for (pkg in c("ggplot2", "ggseg", "ggseg3d", unique(registry$package))) {
 }
 app <- new.env()
 app_files <- sort(list.files("R", pattern = "[.]R$", full.names = TRUE))
-for (f in setdiff(app_files, "R/atlas_packages.R")) sys.source(f, envir = app)
+for (f in setdiff(app_files, "R/atlas_packages.R")) {
+  sys.source(f, envir = app)
+}
 
 reasons <- vapply(
   app$atlas_registry$id,
@@ -85,15 +94,26 @@ saveRDS(registry, "data/atlas_registry.rds")
 # First line only: the full condition message is in the job log. cli colours
 # its messages on GitHub Actions, and the codes would show up in the PR body.
 dropped_lines <- paste0(
-  "- `", names(dropped), "`: ", cli::ansi_strip(sub("\n.*", "", dropped))
+  "- `",
+  names(dropped),
+  "`: ",
+  cli::ansi_strip(sub("\n.*", "", dropped))
 )
-message(length(dropped), " atlases dropped", if (length(dropped)) ":\n",
-        paste(dropped_lines, collapse = "\n"))
+message(
+  length(dropped),
+  " atlases dropped",
+  if (length(dropped)) ":\n",
+  paste(dropped_lines, collapse = "\n")
+)
 if (nzchar(Sys.getenv("DROPPED_ATLASES_FILE"))) {
   writeLines(dropped_lines, Sys.getenv("DROPPED_ATLASES_FILE"))
 }
-message(nrow(registry), " atlases from ",
-        length(unique(registry$package)), " packages")
+message(
+  nrow(registry),
+  " atlases from ",
+  length(unique(registry$package)),
+  " packages"
+)
 print(table(registry$type))
 
 # R/atlas_packages.R is generated rather than hand-written so the app attaches

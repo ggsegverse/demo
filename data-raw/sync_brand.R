@@ -3,7 +3,10 @@
 # pick up a brand change; everything it writes is committed so that a
 # deployment never depends on the network.
 
-brand_repo <- "https://raw.githubusercontent.com/ggsegverse/ggsegverse.github.io/main"
+brand_repo <- file.path(
+  "https://raw.githubusercontent.com",
+  "ggsegverse/ggsegverse.github.io/main"
+)
 
 assets <- c(
   "_brand.yml" = "brand/ggsegverse-brand.yml",
@@ -25,8 +28,18 @@ for (i in seq_along(assets)) {
 
 # Fail loudly if the brand gains a colour role the app does not map.
 brand <- yaml::read_yaml("brand/ggsegverse-brand.yml")
-known <- c("palette", "primary", "secondary", "tertiary", "foreground",
-           "background", "success", "danger", "warning", "info")
+known <- c(
+  "palette",
+  "primary",
+  "secondary",
+  "tertiary",
+  "foreground",
+  "background",
+  "success",
+  "danger",
+  "warning",
+  "info"
+)
 unknown <- setdiff(names(brand$color), known)
 if (length(unknown) > 0) {
   warning("Unmapped brand colour roles: ", toString(unknown), call. = FALSE)

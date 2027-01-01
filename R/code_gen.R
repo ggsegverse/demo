@@ -5,17 +5,23 @@
 #' Drop NULL arguments and render each as `name = value`, or bare when unnamed
 format_args <- function(args) {
   args <- Filter(Negate(is.null), args)
-  if (length(args) == 0) return(character())
+  if (length(args) == 0) {
+    return(character())
+  }
   values <- unlist(args, use.names = FALSE)
   nms <- names(args)
-  if (is.null(nms)) nms <- rep("", length(args))
+  if (is.null(nms)) {
+    nms <- rep("", length(args))
+  }
   ifelse(nzchar(nms), paste0(nms, " = ", values), values)
 }
 
 #' Render a call as `fn(\n  arg = value,\n  ...\n)`, dropping NULL arguments
 call_lines <- function(fn, args, indent = "  ") {
   named <- format_args(args)
-  if (length(named) == 0) return(paste0(fn, "()"))
+  if (length(named) == 0) {
+    return(paste0(fn, "()"))
+  }
   c(
     paste0(fn, "("),
     paste0(indent, named, c(rep(",", length(named) - 1), "")),
@@ -26,12 +32,18 @@ call_lines <- function(fn, args, indent = "  ") {
 #' Inline a call when it is short, otherwise break it over several lines
 call_text <- function(fn, args) {
   named <- format_args(args)
-  if (length(named) == 0) return(paste0(fn, "()"))
+  if (length(named) == 0) {
+    return(paste0(fn, "()"))
+  }
   paste0(fn, "(", paste(named, collapse = ", "), ")")
 }
 
 chr_vec <- function(x) {
-  if (length(x) == 1) deparse(x) else paste0("c(", toString(deparse_each(x)), ")")
+  if (length(x) == 1) {
+    deparse(x)
+  } else {
+    paste0("c(", toString(deparse_each(x)), ")")
+  }
 }
 
 deparse_each <- function(x) vapply(x, deparse, character(1))
@@ -79,7 +91,9 @@ join_layers <- function(layers) {
   last <- length(layers)
   joined <- lapply(seq_along(layers), function(i) {
     block <- layers[[i]]
-    if (i < last) block[length(block)] <- paste0(block[length(block)], " +")
+    if (i < last) {
+      block[length(block)] <- paste0(block[length(block)], " +")
+    }
     block
   })
   unlist(joined, use.names = FALSE)
@@ -133,12 +147,18 @@ code_3d <- function(id, opts) {
   atlas <- atlas_expr(id, "ggseg3d")
   libs <- atlas_libraries(id, "ggseg3d")
 
-  main <- call_lines("ggseg3d", Filter(Negate(is.null), list(
-    atlas = atlas,
-    surface = if (!is.null(opts$surface)) deparse(opts$surface),
-    hemisphere = if (!is.null(opts$hemisphere)) chr_vec(opts$hemisphere),
-    tract_color = if (!is.null(opts$tract_color)) deparse(opts$tract_color)
-  )))
+  main <- call_lines(
+    "ggseg3d",
+    Filter(
+      Negate(is.null),
+      list(
+        atlas = atlas,
+        surface = if (!is.null(opts$surface)) deparse(opts$surface),
+        hemisphere = if (!is.null(opts$hemisphere)) chr_vec(opts$hemisphere),
+        tract_color = if (!is.null(opts$tract_color)) deparse(opts$tract_color)
+      )
+    )
+  )
 
   pipes <- c(
     call_text("pan_camera", list(deparse(opts$camera))),
@@ -147,10 +167,13 @@ code_3d <- function(id, opts) {
     },
     if (!opts$legend) call_text("set_legend", list("FALSE")),
     if (isTRUE(opts$glassbrain)) {
-      call_text("add_glassbrain", list(
-        deparse(opts$glassbrain_hemi),
-        opacity = format(opts$glassbrain_opacity)
-      ))
+      call_text(
+        "add_glassbrain",
+        list(
+          deparse(opts$glassbrain_hemi),
+          opacity = format(opts$glassbrain_opacity)
+        )
+      )
     }
   )
 
@@ -173,25 +196,35 @@ atlas_render_error <- function(id) {
   meta <- atlas_meta(id)
   tryCatch(
     {
-      plot <- run_code(code_2d(id, list(
-        fill = "atlas",
-        position = switch(
-          meta$type,
-          cerebellar = NULL,
-          cortical = "position_brain(hemi ~ view)",
-          'position_brain("horizontal")'
-        ),
-        hemi = NULL, theme = "theme_void", legend = FALSE
-      )))
+      plot <- run_code(code_2d(
+        id,
+        list(
+          fill = "atlas",
+          position = switch(
+            meta$type,
+            cerebellar = NULL,
+            cortical = "position_brain(hemi ~ view)",
+            'position_brain("horizontal")'
+          ),
+          hemi = NULL,
+          theme = "theme_void",
+          legend = FALSE
+        )
+      ))
       ggplot2::ggplot_build(plot)
       if (meta$has_3d) {
-        run_code(code_3d(id, list(
-          surface = if (meta$type == "cortical") "inflated",
-          hemisphere = NULL,
-          tract_color = if (meta$type == "tract") "palette",
-          camera = "left lateral", background = NULL, legend = TRUE,
-          glassbrain = FALSE
-        )))
+        run_code(code_3d(
+          id,
+          list(
+            surface = if (meta$type == "cortical") "inflated",
+            hemisphere = NULL,
+            tract_color = if (meta$type == "tract") "palette",
+            camera = "left lateral",
+            background = NULL,
+            legend = TRUE,
+            glassbrain = FALSE
+          )
+        ))
       }
       NULL
     },
