@@ -2,7 +2,6 @@
 # Attaching the atlas packages lets the app evaluate its generated
 # snippets verbatim, exactly as a user would run them.
 
-library(ggsegAAL)
 library(ggsegAicha)
 library(ggsegArslan)
 library(ggsegAtlasTrack)

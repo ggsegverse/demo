@@ -1019,39 +1019,6 @@
         "RemotePkgPlatform": "aarch64-apple-darwin23"
       }
     },
-    "ggsegAAL": {
-      "Source": "ggsegverse",
-      "Repository": "https://ggsegverse.r-universe.dev",
-      "description": {
-        "Package": "ggsegAAL",
-        "Title": "AAL Atlases for the 'ggsegverse' Ecosystem",
-        "Version": "2.0.3",
-        "Authors@R": "c(\n    person(\"Athanasia Mo\", \"Mowinckel\",\n           email = \"a.m.mowinckel@psykologi.uio.no\",\n           role = c(\"aut\", \"cre\"),\n           comment = c(ORCID = \"0000-0002-5756-0223\")),\n    person(\"Herve\", \"Lemaitre\",\n           email = \"herve.lemaitre@u-bordeaux.fr\",\n           role = \"ctb\",\n           comment = c(ORCID = \"0000-0002-5952-076X\")))",
-        "Description": "AAL (Automated Anatomical Labeling) atlases for the\n        'ggseg' ecosystem. Provides unified 'ggseg_atlas' objects for\n        AAL2 (cortical, Rolls et al. 2015) and AAL3 (cortical,\n        subcortical, cerebellum, Rolls et al. 2020), with both 2D\n        polygon geometry and 3D vertex/mesh data for use with 'ggseg'\n        and 'ggseg3d'.",
-        "License": "MIT + file LICENSE",
-        "Encoding": "UTF-8",
-        "Depends": "R (>= 3.5)",
-        "Imports": "ggseg.formats",
-        "Suggests": "ggseg, ggseg3d, ggplot2, knitr, rmarkdown, testthat (>=\n3.0.0), vdiffr",
-        "Remotes": "ggsegverse/ggseg",
-        "URL": "https://github.com/ggsegverse/ggsegAal",
-        "BugReports": "https://github.com/ggsegverse/ggsegAal/issues",
-        "Roxygen": "list(markdown = TRUE)",
-        "RoxygenNote": "7.3.3",
-        "Config/testthat/edition": "3",
-        "Config/Needs/website": "ggsegverse/ggseg.docs",
-        "Repository": "https://ggsegverse.r-universe.dev",
-        "Date/Publication": "2026-08-07 18:03:54 UTC",
-        "RemoteUrl": "https://github.com/ggsegverse/ggsegAal",
-        "RemoteRef": "HEAD",
-        "RemoteSha": "c78fb095d6ab160dc8715055e9b674672c0b51d7",
-        "NeedsCompilation": "no",
-        "Packaged": "2026-09-25 14:39:31 UTC; root",
-        "Author": "Athanasia Mo Mowinckel [aut, cre] (ORCID:\n    <https://orcid.org/0000-0002-5756-0223>),\n  Herve Lemaitre [ctb] (ORCID: <https://orcid.org/0000-0002-5952-076X>)",
-        "Maintainer": "Athanasia Mo Mowinckel <a.m.mowinckel@psykologi.uio.no>",
-        "Built": "R 4.6.1; ; 2026-09-25 14:59:33 UTC; unix"
-      }
-    },
     "ggsegAicha": {
       "Source": "ggsegverse",
       "Repository": "https://ggsegverse.r-universe.dev",

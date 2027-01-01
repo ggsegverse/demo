@@ -5,12 +5,19 @@ library(ggseg.formats)
 
 core_package <- "ggseg.formats"
 
+# Published atlas packages the demo leaves out, and why. The weekly sync would
+# otherwise add them back.
+excluded_packages <- c(
+  ggsegAAL = "r-universe builds 3.0.0, whose vertices do not fit ggseg3d's mesh; drop once lemaitreh/ggsegAal#1 (4.0.0) is merged"
+)
+
 registry_packages <- function() {
   deployable <- rownames(available.packages(
     repos = "https://ggsegverse.r-universe.dev"
   ))
   installed <- rownames(installed.packages())
   atlas_pkgs <- intersect(grep("^ggseg[A-Z]", installed, value = TRUE), deployable)
+  atlas_pkgs <- setdiff(atlas_pkgs, names(excluded_packages))
   c(core_package, sort(atlas_pkgs))
 }
 

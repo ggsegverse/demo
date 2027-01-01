@@ -38,9 +38,10 @@ deparse_each <- function(x) vapply(x, deparse, character(1))
 
 #' How to refer to an atlas: bare `dk()` when the plotting package exports it,
 #' otherwise namespace-qualified.
-atlas_expr <- function(id, via = c("ggseg", "ggseg3d")) {
+atlas_expr <- function(id, via = c("ggseg", "ggseg3d"),
+                       registry = atlas_registry) {
   via <- match.arg(via)
-  meta <- atlas_meta(id)
+  meta <- atlas_meta(id, registry)
   reexported <- meta$package == "ggseg.formats" &&
     meta$object %in% getNamespaceExports(via)
   if (meta$package == "ggseg.formats" && !reexported) {

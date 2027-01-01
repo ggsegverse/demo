@@ -69,9 +69,14 @@ describe("atlas_expr()", {
   })
 
   it("qualifies a core atlas the plotting package does not re-export", {
+    registry <- data.frame(
+      package = "ggseg.formats",
+      object = "not_reexported",
+      id = "ggseg.formats::not_reexported"
+    )
     expect_equal(
-      atlas_expr("ggseg.formats::suit", "ggseg3d"),
-      "ggseg.formats::suit()"
+      atlas_expr("ggseg.formats::not_reexported", "ggseg3d", registry),
+      "ggseg.formats::not_reexported()"
     )
   })
 })
