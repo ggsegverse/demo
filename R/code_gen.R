@@ -199,3 +199,12 @@ atlas_render_error <- function(id) {
     error = function(e) conditionMessage(e)
   )
 }
+
+#' Why the demo leaves an atlas out, or `NULL` when it keeps it.
+atlas_drop_reason <- function(id) {
+  type <- atlas_meta(id)$type
+  if (!type %in% names(type_labels)) {
+    return(paste0("the app has no label for type \"", type, "\""))
+  }
+  atlas_render_error(id)
+}

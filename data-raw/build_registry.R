@@ -72,21 +72,21 @@ app <- new.env()
 app_files <- sort(list.files("R", pattern = "[.]R$", full.names = TRUE))
 for (f in setdiff(app_files, "R/atlas_packages.R")) sys.source(f, envir = app)
 
-drop_reason <- function(id) {
-  type <- app$atlas_meta(id)$type
-  if (!type %in% names(app$type_labels)) {
-    return(paste0("the app has no label for type \"", type, "\""))
-  }
-  app$atlas_render_error(id) %||% NA_character_
-}
-reasons <- vapply(app$atlas_registry$id, drop_reason, character(1))
+reasons <- vapply(
+  app$atlas_registry$id,
+  function(id) app$atlas_drop_reason(id) %||% NA_character_,
+  character(1)
+)
 dropped <- reasons[!is.na(reasons)]
 registry <- registry[is.na(reasons), ]
 rownames(registry) <- NULL
 
 saveRDS(registry, "data/atlas_registry.rds")
-# First line only: the full condition message is in the job log.
-dropped_lines <- paste0("- `", names(dropped), "`: ", sub("\n.*", "", dropped))
+# First line only: the full condition message is in the job log. cli colours
+# its messages on GitHub Actions, and the codes would show up in the PR body.
+dropped_lines <- paste0(
+  "- `", names(dropped), "`: ", cli::ansi_strip(sub("\n.*", "", dropped))
+)
 message(length(dropped), " atlases dropped", if (length(dropped)) ":\n",
         paste(dropped_lines, collapse = "\n"))
 if (nzchar(Sys.getenv("DROPPED_ATLASES_FILE"))) {
