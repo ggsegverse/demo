@@ -7,40 +7,26 @@ skip_unless_full_run <- function() {
   )
 }
 
-default_position <- function(id) {
-  switch(
-    atlas_meta(id)$type,
-    cerebellar = NULL,
-    cortical = "position_brain(hemi ~ view)",
-    'position_brain("horizontal")'
-  )
-}
-
 describe("every registered atlas", {
-  it("renders in 2D from its generated snippet", {
+  it("renders in 2D, and in 3D when it has 3D geometry", {
     skip_unless_full_run()
-    for (id in atlas_registry$id) {
-      plot <- run_code(code_2d(id, list(
-        fill = "atlas", position = default_position(id), hemi = NULL,
-        theme = "theme_void", legend = FALSE
-      )))
-      expect_no_error(ggplot_build(plot))
-    }
+    errors <- lapply(atlas_registry$id, atlas_render_error)
+    failed <- !vapply(errors, is.null, logical(1))
+    report <- paste0(atlas_registry$id[failed], ": ", unlist(errors))
+    expect(!any(failed), paste(report, collapse = "\n"))
+  })
+})
+
+describe("atlas_render_error()", {
+  it("is NULL for an atlas that draws", {
+    expect_null(atlas_render_error("ggseg.formats::dk"))
   })
 
-  it("renders in 3D from its generated snippet when it has 3D geometry", {
-    skip_unless_full_run()
-    has_3d <- atlas_registry[atlas_registry$has_3d, ]
-    for (i in seq_len(nrow(has_3d))) {
-      id <- has_3d$id[i]
-      widget <- run_code(code_3d(id, list(
-        surface = if (has_3d$type[i] == "cortical") "inflated",
-        hemisphere = NULL,
-        tract_color = if (has_3d$type[i] == "tract") "palette",
-        camera = "left lateral", background = NULL, legend = TRUE,
-        glassbrain = FALSE
-      )))
-      expect_s3_class(widget, "htmlwidget")
-    }
+  it("reports why an atlas fails to draw", {
+    local_registry_rows(package = "ggseg.formats", object = "not_an_atlas")
+    expect_match(
+      atlas_render_error("ggseg.formats::not_an_atlas"),
+      "not_an_atlas"
+    )
   })
 })

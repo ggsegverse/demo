@@ -1,15 +1,11 @@
-# Builds inst/atlas_registry.rds: one row per atlas exported by an installed
-# ggsegverse package. Run after installing or updating atlas packages.
+# Builds data/atlas_registry.rds: one row per atlas exported by an installed
+# ggsegverse package that the demo can draw. Run after installing or updating
+# atlas packages. Atlases the demo cannot draw are left out and listed, in the
+# file named by DROPPED_ATLASES_FILE when it is set.
 
 library(ggseg.formats)
 
 core_package <- "ggseg.formats"
-
-# Published atlas packages the demo leaves out, and why. The weekly sync would
-# otherwise add them back.
-excluded_packages <- c(
-  ggsegAAL = "r-universe builds 3.0.0, whose vertices do not fit ggseg3d's mesh; drop once lemaitreh/ggsegAal#1 (4.0.0) is merged"
-)
 
 registry_packages <- function() {
   deployable <- rownames(available.packages(
@@ -17,7 +13,6 @@ registry_packages <- function() {
   ))
   installed <- rownames(installed.packages())
   atlas_pkgs <- intersect(grep("^ggseg[A-Z]", installed, value = TRUE), deployable)
-  atlas_pkgs <- setdiff(atlas_pkgs, names(excluded_packages))
   c(core_package, sort(atlas_pkgs))
 }
 
@@ -51,29 +46,52 @@ describe_atlas <- function(atlas, pkg, object) {
   data.frame(
     package = pkg,
     object = object,
-    atlas = atlas$atlas,
+    atlas = atlas_name(atlas),
     type = atlas_type(atlas),
     n_regions = length(atlas_regions(atlas)),
     n_labels = length(atlas_labels(atlas)),
-    hemispheres = paste(sort(unique(atlas$core$hemi)), collapse = ","),
+    hemispheres = paste(sort(unique(atlas_core(atlas)$hemi)), collapse = ","),
     views = paste(atlas_views(atlas), collapse = ","),
     has_2d = !is.null(atlas_sf(atlas)),
-    has_3d = has_3d_data(atlas),
+    has_3d = has_atlas_3d(atlas),
     stringsAsFactors = FALSE
   )
-}
-
-has_3d_data <- function(atlas) {
-  !is.null(atlas$data$vertices) ||
-    !is.null(atlas$data$meshes) ||
-    !is.null(atlas$data$centerlines)
 }
 
 registry <- do.call(rbind, lapply(registry_packages(), atlas_entries))
 registry <- registry[order(registry$type, registry$atlas), ]
 rownames(registry) <- NULL
 
+# The app is sourced against the candidate registry so each atlas is drawn
+# with exactly the snippet a visitor would get.
 saveRDS(registry, "data/atlas_registry.rds")
+for (pkg in c("ggplot2", "ggseg", "ggseg3d", unique(registry$package))) {
+  suppressPackageStartupMessages(library(pkg, character.only = TRUE))
+}
+app <- new.env()
+app_files <- sort(list.files("R", pattern = "[.]R$", full.names = TRUE))
+for (f in setdiff(app_files, "R/atlas_packages.R")) sys.source(f, envir = app)
+
+drop_reason <- function(id) {
+  type <- app$atlas_meta(id)$type
+  if (!type %in% names(app$type_labels)) {
+    return(paste0("the app has no label for type \"", type, "\""))
+  }
+  app$atlas_render_error(id) %||% NA_character_
+}
+reasons <- vapply(app$atlas_registry$id, drop_reason, character(1))
+dropped <- reasons[!is.na(reasons)]
+registry <- registry[is.na(reasons), ]
+rownames(registry) <- NULL
+
+saveRDS(registry, "data/atlas_registry.rds")
+# First line only: the full condition message is in the job log.
+dropped_lines <- paste0("- `", names(dropped), "`: ", sub("\n.*", "", dropped))
+message(length(dropped), " atlases dropped", if (length(dropped)) ":\n",
+        paste(dropped_lines, collapse = "\n"))
+if (nzchar(Sys.getenv("DROPPED_ATLASES_FILE"))) {
+  writeLines(dropped_lines, Sys.getenv("DROPPED_ATLASES_FILE"))
+}
 message(nrow(registry), " atlases from ",
         length(unique(registry$package)), " packages")
 print(table(registry$type))

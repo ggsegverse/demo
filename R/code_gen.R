@@ -167,3 +167,35 @@ run_code <- function(lines) {
   code <- paste(lines[!grepl("^library\\(", lines)], collapse = "\n")
   eval(parse(text = code), envir = new.env(parent = globalenv()))
 }
+
+#' Why an atlas cannot be drawn from the app's default snippets -- in 2D, and
+#' in 3D when it carries 3D geometry -- or `NULL` when it draws fine.
+atlas_render_error <- function(id) {
+  meta <- atlas_meta(id)
+  tryCatch(
+    {
+      plot <- run_code(code_2d(id, list(
+        fill = "atlas",
+        position = switch(
+          meta$type,
+          cerebellar = NULL,
+          cortical = "position_brain(hemi ~ view)",
+          'position_brain("horizontal")'
+        ),
+        hemi = NULL, theme = "theme_void", legend = FALSE
+      )))
+      ggplot2::ggplot_build(plot)
+      if (meta$has_3d) {
+        run_code(code_3d(id, list(
+          surface = if (meta$type == "cortical") "inflated",
+          hemisphere = NULL,
+          tract_color = if (meta$type == "tract") "palette",
+          camera = "left lateral", background = NULL, legend = TRUE,
+          glassbrain = FALSE
+        )))
+      }
+      NULL
+    },
+    error = function(e) conditionMessage(e)
+  )
+}

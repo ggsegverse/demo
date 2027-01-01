@@ -20,7 +20,7 @@ regions_server <- function(id, atlas_id) {
   moduleServer(id, function(input, output, session) {
     regions <- reactive({
       atlas <- get_atlas(atlas_id())
-      core <- as.data.frame(atlas$core)
+      core <- as.data.frame(ggseg.formats::atlas_core(atlas))
       palette <- ggseg.formats::atlas_plot_palette(atlas)
       core$colour <- unname(palette[core$label])
       core[, c("hemi", "region", "label", "colour")]

@@ -16,3 +16,15 @@ withr::with_dir(app_dir, {
     source(f, local = globalenv())
   }
 })
+
+# Adds stub rows, copied from dk with the given fields overridden, to the
+# registry the app's functions read, for cases no installed atlas provides.
+local_registry_rows <- function(..., env = parent.frame()) {
+  original <- atlas_registry
+  stub <- original[original$id == "ggseg.formats::dk", ]
+  fields <- list(...)
+  stub[names(fields)] <- fields
+  stub$id <- paste(stub$package, stub$object, sep = "::")
+  assign("atlas_registry", rbind(original, stub), envir = globalenv())
+  withr::defer(assign("atlas_registry", original, envir = globalenv()), env)
+}
