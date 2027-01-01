@@ -61,17 +61,29 @@ jobs:
             getOption("repos")
           )
           core <- c("ggseg.formats", "ggseg", "ggseg3d", "ggseg.meshes")
-          # Every atlas package on r-universe, not just the registered ones,
-          # so a sync run picks up atlases the registry does not know yet.
-          published <- rownames(available.packages(repos = repos[["ggsegverse"]]))
-          atlases <- grep("^ggseg[A-Z]", published, value = TRUE)
+          # A sync run takes every atlas package on r-universe, so it picks up
+          # ones the registry does not know yet; other runs test the demo as
+          # committed.
+          sync <- Sys.getenv("SYNC") == "true"
+          atlases <- if (sync) {
+            published <- rownames(available.packages(repos = repos[["ggsegverse"]]))
+            grep("^ggseg[A-Z]", published, value = TRUE)
+          } else {
+            unique(readRDS("data/atlas_registry.rds")$package)
+          }
           pkgs <- unique(c(core, atlases))
 
           install.packages(pkgs, repos = repos)
 
+          # On a sync, an atlas package that will not install is left out of
+          # the registry like one that will not draw, instead of stopping it.
           missing <- setdiff(pkgs, rownames(installed.packages()))
+          fatal <- if (sync) intersect(missing, core) else missing
+          if (length(fatal)) {
+            stop("failed to install: ", toString(fatal))
+          }
           if (length(missing)) {
-            stop("failed to install: ", toString(missing))
+            warning("left out, failed to install: ", toString(missing))
           }
 
           # A CRAN ggseg.formats here would break every atlas package at load
