@@ -29,7 +29,8 @@ install.packages(
 shiny::runApp()
 ```
 
-The atlas packages the app needs are listed in `R/atlas_packages.R`.
+The atlas packages the app needs are listed in `R/atlas_packages.R`, which
+`data-raw/build_registry.R` generates (see below).
 
 ## Layout
 
@@ -127,6 +128,9 @@ tests the result. On `main`, a passing run commits the app plus those generated
 files to `deploy`, and Connect Cloud republishes on that push. CI runs on every
 push to `main`, weekly, on a release of any ggsegverse package, and on demand
 from the Actions tab.
+
+If Connect Cloud fails to build a deploy, running the workflow by hand from
+the Actions tab pushes a fresh `deploy` commit even when nothing changed.
 
 `manifest.json` is generated at deploy time, not committed, because r-universe
 serves only the newest build of each package: a committed manifest soon pins

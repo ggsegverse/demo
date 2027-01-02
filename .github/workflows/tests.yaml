@@ -34,7 +34,7 @@ jobs:
     permissions:
       contents: write
     concurrency:
-      group: ${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
+      group: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'deploy' || github.ref }}
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       GGSEGDEMO_FULL_TESTS: "1"
@@ -145,10 +145,17 @@ jobs:
 
       # Connect Cloud publishes the deploy branch on every push to it. Each
       # deploy is one commit on top of the last, holding the app as tested
-      # here, generated files included; nothing is pushed when none changed.
+      # here, generated files included. Nothing is pushed when none changed,
+      # unless the run was started by hand, which forces a republish.
       - name: Publish to the deploy branch
         if: env.DEPLOY == 'true'
         run: |
+          # A re-run of an older run keeps its commit; never deploy that over
+          # a newer main.
+          if [ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]; then
+            echo "Not deployed: main has moved past ${GITHUB_SHA::7}." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           git add -f manifest.json data/atlas_registry.rds R/atlas_packages.R
           git add brand www
           tree=$(git write-tree)
@@ -156,7 +163,8 @@ jobs:
           if git fetch -q --depth 1 origin deploy; then
             parent=$(git rev-parse FETCH_HEAD)
           fi
-          if [ -n "$parent" ] && [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
+          if [ "${{ github.event_name }}" != workflow_dispatch ] && [ -n "$parent" ] &&
+            [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
             echo "Nothing changed since the last deploy." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
