@@ -1,5 +1,7 @@
-# Builds inst/atlas_registry.rds: one row per atlas exported by an installed
-# ggsegverse package. Run after installing or updating atlas packages.
+# Builds data/atlas_registry.rds: one row per atlas exported by an installed
+# ggsegverse package that the demo can draw. Run after installing or updating
+# atlas packages. Atlases the demo cannot draw are left out and listed, in the
+# file named by DROPPED_ATLASES_FILE when it is set.
 
 library(ggseg.formats)
 
@@ -10,7 +12,10 @@ registry_packages <- function() {
     repos = "https://ggsegverse.r-universe.dev"
   ))
   installed <- rownames(installed.packages())
-  atlas_pkgs <- intersect(grep("^ggseg[A-Z]", installed, value = TRUE), deployable)
+  atlas_pkgs <- intersect(
+    grep("^ggseg[A-Z]", installed, value = TRUE),
+    deployable
+  )
   c(core_package, sort(atlas_pkgs))
 }
 
@@ -32,9 +37,13 @@ atlas_entries <- function(pkg) {
   ns <- asNamespace(pkg)
   entries <- lapply(getNamespaceExports(pkg), function(nm) {
     fn <- get(nm, envir = ns)
-    if (!is.function(fn) || length(formals(fn)) > 0) return(NULL)
+    if (!is.function(fn) || length(formals(fn)) > 0) {
+      return(NULL)
+    }
     atlas <- call_atlas(fn)
-    if (is.null(atlas) || !is_ggseg_atlas(atlas)) return(NULL)
+    if (is.null(atlas) || !is_ggseg_atlas(atlas)) {
+      return(NULL)
+    }
     describe_atlas(atlas, pkg, nm)
   })
   do.call(rbind, Filter(Negate(is.null), entries))
@@ -44,31 +53,67 @@ describe_atlas <- function(atlas, pkg, object) {
   data.frame(
     package = pkg,
     object = object,
-    atlas = atlas$atlas,
+    atlas = atlas_name(atlas),
     type = atlas_type(atlas),
     n_regions = length(atlas_regions(atlas)),
     n_labels = length(atlas_labels(atlas)),
-    hemispheres = paste(sort(unique(atlas$core$hemi)), collapse = ","),
+    hemispheres = paste(sort(unique(atlas_core(atlas)$hemi)), collapse = ","),
     views = paste(atlas_views(atlas), collapse = ","),
     has_2d = !is.null(atlas_sf(atlas)),
-    has_3d = has_3d_data(atlas),
+    has_3d = has_atlas_3d(atlas),
     stringsAsFactors = FALSE
   )
-}
-
-has_3d_data <- function(atlas) {
-  !is.null(atlas$data$vertices) ||
-    !is.null(atlas$data$meshes) ||
-    !is.null(atlas$data$centerlines)
 }
 
 registry <- do.call(rbind, lapply(registry_packages(), atlas_entries))
 registry <- registry[order(registry$type, registry$atlas), ]
 rownames(registry) <- NULL
 
+# The app is sourced against the candidate registry so each atlas is drawn
+# with exactly the snippet a visitor would get.
 saveRDS(registry, "data/atlas_registry.rds")
-message(nrow(registry), " atlases from ",
-        length(unique(registry$package)), " packages")
+for (pkg in c("ggplot2", "ggseg", "ggseg3d", unique(registry$package))) {
+  suppressPackageStartupMessages(library(pkg, character.only = TRUE))
+}
+app <- new.env()
+app_files <- sort(list.files("R", pattern = "[.]R$", full.names = TRUE))
+for (f in setdiff(app_files, "R/atlas_packages.R")) {
+  sys.source(f, envir = app)
+}
+
+reasons <- vapply(
+  app$atlas_registry$id,
+  function(id) app$atlas_drop_reason(id) %||% NA_character_,
+  character(1)
+)
+dropped <- reasons[!is.na(reasons)]
+registry <- registry[is.na(reasons), ]
+rownames(registry) <- NULL
+
+saveRDS(registry, "data/atlas_registry.rds")
+# First line only: the full condition message is in the job log. cli colours
+# its messages on GitHub Actions, and the codes would show up in the PR body.
+dropped_lines <- paste0(
+  "- `",
+  names(dropped),
+  "`: ",
+  cli::ansi_strip(sub("\n.*", "", dropped))
+)
+message(
+  length(dropped),
+  " atlases dropped",
+  if (length(dropped)) ":\n",
+  paste(dropped_lines, collapse = "\n")
+)
+if (nzchar(Sys.getenv("DROPPED_ATLASES_FILE"))) {
+  writeLines(dropped_lines, Sys.getenv("DROPPED_ATLASES_FILE"))
+}
+message(
+  nrow(registry),
+  " atlases from ",
+  length(unique(registry$package)),
+  " packages"
+)
 print(table(registry$type))
 
 # R/atlas_packages.R is generated rather than hand-written so the app attaches

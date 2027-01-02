@@ -69,9 +69,10 @@ describe("atlas_expr()", {
   })
 
   it("qualifies a core atlas the plotting package does not re-export", {
+    local_registry_rows(object = "not_reexported")
     expect_equal(
-      atlas_expr("ggseg.formats::suit", "ggseg3d"),
-      "ggseg.formats::suit()"
+      atlas_expr("ggseg.formats::not_reexported", "ggseg3d"),
+      "ggseg.formats::not_reexported()"
     )
   })
 })
@@ -85,65 +86,109 @@ describe("atlas_libraries()", {
   })
 
   it("attaches only the plotting package for core atlases", {
-    expect_equal(atlas_libraries("ggseg.formats::dk", "ggseg3d"),
-                 "library(ggseg3d)")
+    expect_equal(
+      atlas_libraries("ggseg.formats::dk", "ggseg3d"),
+      "library(ggseg3d)"
+    )
   })
 })
 
 describe("code_2d()", {
   it("maps label and supplies the palette in atlas-colour mode", {
-    code <- code_2d("ggseg.formats::dk", list(
-      fill = "atlas", position = "position_brain(hemi ~ view)",
-      hemi = NULL, theme = "theme_void", legend = FALSE
-    ))
+    code <- code_2d(
+      "ggseg.formats::dk",
+      list(
+        fill = "atlas",
+        position = "position_brain(hemi ~ view)",
+        hemi = NULL,
+        theme = "theme_void",
+        legend = FALSE
+      )
+    )
     expect_true(any(grepl("aes(fill = label)", code, fixed = TRUE)))
     expect_true(any(grepl("scale_fill_brain_manual", code, fixed = TRUE)))
     expect_false(any(grepl("set.seed", code, fixed = TRUE)))
   })
 
   it("builds an example data frame in value mode", {
-    code <- code_2d("ggseg.formats::dk", list(
-      fill = "data", seed = 7, scale = "scale_fill_viridis_c()",
-      position = NULL, hemi = NULL, theme = "theme_brain", legend = TRUE
-    ))
+    code <- code_2d(
+      "ggseg.formats::dk",
+      list(
+        fill = "data",
+        seed = 7,
+        scale = "scale_fill_viridis_c()",
+        position = NULL,
+        hemi = NULL,
+        theme = "theme_brain",
+        legend = TRUE
+      )
+    )
     expect_true(any(grepl("set.seed(7)", code, fixed = TRUE)))
     expect_true(any(grepl("ggplot(values)", code, fixed = TRUE)))
     expect_true(any(grepl("aes(fill = value)", code, fixed = TRUE)))
   })
 
   it("only asks for a subset of hemispheres when one was dropped", {
-    opts <- list(fill = "atlas", position = NULL, theme = "theme_void",
-                 legend = FALSE)
+    opts <- list(
+      fill = "atlas",
+      position = NULL,
+      theme = "theme_void",
+      legend = FALSE
+    )
     expect_false(any(grepl("hemi =", code_2d("ggseg.formats::dk", opts))))
     opts$hemi <- "left"
-    expect_true(any(grepl('hemi = "left"', code_2d("ggseg.formats::dk", opts),
-                          fixed = TRUE)))
+    expect_true(any(grepl(
+      'hemi = "left"',
+      code_2d("ggseg.formats::dk", opts),
+      fixed = TRUE
+    )))
   })
 
   it("suppresses the legend only when asked", {
-    opts <- list(fill = "atlas", position = NULL, hemi = NULL,
-                 theme = "theme_void", legend = TRUE)
+    opts <- list(
+      fill = "atlas",
+      position = NULL,
+      hemi = NULL,
+      theme = "theme_void",
+      legend = TRUE
+    )
     expect_false(any(grepl("show.legend", code_2d("ggseg.formats::dk", opts))))
   })
 })
 
 describe("code_3d()", {
   it("pipes the camera onto the widget", {
-    code <- code_3d("ggseg.formats::dk", list(
-      surface = "inflated", hemisphere = NULL, tract_color = NULL,
-      camera = "left lateral", background = NULL, legend = TRUE,
-      glassbrain = FALSE
-    ))
+    code <- code_3d(
+      "ggseg.formats::dk",
+      list(
+        surface = "inflated",
+        hemisphere = NULL,
+        tract_color = NULL,
+        camera = "left lateral",
+        background = NULL,
+        legend = TRUE,
+        glassbrain = FALSE
+      )
+    )
     expect_true(any(grepl('pan_camera("left lateral")', code, fixed = TRUE)))
     expect_false(any(grepl("set_background", code, fixed = TRUE)))
   })
 
   it("adds each optional step it is asked for", {
-    code <- code_3d("ggseg.formats::dk", list(
-      surface = "pial", hemisphere = "left", tract_color = NULL,
-      camera = "right medial", background = "black", legend = FALSE,
-      glassbrain = TRUE, glassbrain_hemi = "right", glassbrain_opacity = 0.3
-    ))
+    code <- code_3d(
+      "ggseg.formats::dk",
+      list(
+        surface = "pial",
+        hemisphere = "left",
+        tract_color = NULL,
+        camera = "right medial",
+        background = "black",
+        legend = FALSE,
+        glassbrain = TRUE,
+        glassbrain_hemi = "right",
+        glassbrain_opacity = 0.3
+      )
+    )
     expect_true(any(grepl('surface = "pial"', code, fixed = TRUE)))
     expect_true(any(grepl('hemisphere = "left"', code, fixed = TRUE)))
     expect_true(any(grepl('set_background("black")', code, fixed = TRUE)))
@@ -152,31 +197,51 @@ describe("code_3d()", {
   })
 
   it("passes the tract colouring mode for tract atlases", {
-    code <- code_3d("ggseg.formats::tracula", list(
-      surface = NULL, hemisphere = NULL, tract_color = "orientation",
-      camera = "left lateral", background = NULL, legend = TRUE,
-      glassbrain = FALSE
-    ))
+    code <- code_3d(
+      "ggseg.formats::tracula",
+      list(
+        surface = NULL,
+        hemisphere = NULL,
+        tract_color = "orientation",
+        camera = "left lateral",
+        background = NULL,
+        legend = TRUE,
+        glassbrain = FALSE
+      )
+    )
     expect_true(any(grepl('tract_color = "orientation"', code, fixed = TRUE)))
   })
 })
 
 describe("run_code()", {
   it("builds a plot from the generated 2D snippet", {
-    p <- run_code(code_2d("ggseg.formats::dk", list(
-      fill = "atlas", position = "position_brain(hemi ~ view)",
-      hemi = NULL, theme = "theme_void", legend = FALSE
-    )))
+    p <- run_code(code_2d(
+      "ggseg.formats::dk",
+      list(
+        fill = "atlas",
+        position = "position_brain(hemi ~ view)",
+        hemi = NULL,
+        theme = "theme_void",
+        legend = FALSE
+      )
+    ))
     expect_s3_class(p, "ggplot")
     expect_no_error(ggplot_build(p))
   })
 
   it("builds a widget from the generated 3D snippet", {
-    w <- run_code(code_3d("ggseg.formats::dk", list(
-      surface = "inflated", hemisphere = "left", tract_color = NULL,
-      camera = "left lateral", background = NULL, legend = TRUE,
-      glassbrain = FALSE
-    )))
+    w <- run_code(code_3d(
+      "ggseg.formats::dk",
+      list(
+        surface = "inflated",
+        hemisphere = "left",
+        tract_color = NULL,
+        camera = "left lateral",
+        background = NULL,
+        legend = TRUE,
+        glassbrain = FALSE
+      )
+    ))
     expect_s3_class(w, "htmlwidget")
   })
 

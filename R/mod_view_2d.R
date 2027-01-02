@@ -23,7 +23,10 @@ brain_themes <- c(
 fill_scales <- c(
   "Viridis" = "scale_fill_viridis_c()",
   "Magma" = 'scale_fill_viridis_c(option = "magma")',
-  "Cividis, reversed" = 'scale_fill_viridis_c(option = "cividis", direction = -1)',
+  "Cividis, reversed" = paste(
+    'scale_fill_viridis_c(option = "cividis",',
+    "direction = -1)"
+  ),
   "Red-blue diverging" = 'scale_fill_distiller(palette = "RdBu")',
   "Grey" = 'scale_fill_gradient(low = "grey90", high = "grey20")'
 )
@@ -73,7 +76,8 @@ view_2d_server <- function(id, atlas_id, dark_mode = reactive(FALSE)) {
     # so the snippet on screen still reproduces the figure exactly.
     observeEvent(dark_mode(), {
       updateSelectInput(
-        session, "theme",
+        session,
+        "theme",
         selected = if (dark_mode()) "theme_darkbrain" else "theme_void"
       )
     })
@@ -86,7 +90,8 @@ view_2d_server <- function(id, atlas_id, dark_mode = reactive(FALSE)) {
         cortical = tagList(
           selectInput(ns("layout"), "Layout", cortical_layouts),
           checkboxGroupInput(
-            ns("hemi"), "Hemispheres",
+            ns("hemi"),
+            "Hemispheres",
             choices = atlas_hemis_for(atlas_id()),
             selected = atlas_hemis_for(atlas_id()),
             inline = TRUE
@@ -104,7 +109,8 @@ view_2d_server <- function(id, atlas_id, dark_mode = reactive(FALSE)) {
             numericInput(ns("nrow"), "Rows", value = 2, min = 1, max = 6)
           ),
           selectInput(
-            ns("views"), "Views",
+            ns("views"),
+            "Views",
             choices = atlas_views_for(atlas_id()),
             selected = atlas_views_for(atlas_id()),
             multiple = TRUE
@@ -138,22 +144,31 @@ view_2d_server <- function(id, atlas_id, dark_mode = reactive(FALSE)) {
     })
 
     hemi_code <- reactive({
-      if (!identical(atlas_kind(), "cortical")) return(NULL)
+      if (!identical(atlas_kind(), "cortical")) {
+        return(NULL)
+      }
       all_hemis <- atlas_hemis_for(atlas_id())
-      if (is.null(input$hemi) || setequal(input$hemi, all_hemis)) NULL else input$hemi
+      if (is.null(input$hemi) || setequal(input$hemi, all_hemis)) {
+        NULL
+      } else {
+        input$hemi
+      }
     })
 
     code <- reactive({
       req(atlas_id())
-      code_2d(atlas_id(), list(
-        fill = input$fill %||% "atlas",
-        scale = input$scale %||% fill_scales[[1]],
-        seed = input$seed %||% 42,
-        position = position_code(),
-        hemi = hemi_code(),
-        theme = input$theme %||% "theme_void",
-        legend = isTRUE(input$legend)
-      ))
+      code_2d(
+        atlas_id(),
+        list(
+          fill = input$fill %||% "atlas",
+          scale = input$scale %||% fill_scales[[1]],
+          seed = input$seed %||% 42,
+          position = position_code(),
+          hemi = hemi_code(),
+          theme = input$theme %||% "theme_void",
+          legend = isTRUE(input$legend)
+        )
+      )
     })
 
     plot_obj <- reactive(run_code(code()))

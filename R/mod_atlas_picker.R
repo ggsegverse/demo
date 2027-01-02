@@ -27,10 +27,14 @@ atlas_picker_server <- function(id) {
         class = "atlas-info",
         tags$span(class = "badge-type", type_labels[[meta$type]]),
         tags$dl(
-          tags$dt("Regions"), tags$dd(meta$n_regions),
-          tags$dt("Labels"), tags$dd(meta$n_labels),
-          tags$dt("Views"), tags$dd(gsub(",", ", ", meta$views)),
-          tags$dt("3D"), tags$dd(if (meta$has_3d) "yes" else "not available")
+          tags$dt("Regions"),
+          tags$dd(meta$n_regions),
+          tags$dt("Labels"),
+          tags$dd(meta$n_labels),
+          tags$dt("Views"),
+          tags$dd(gsub(",", ", ", meta$views)),
+          tags$dt("3D"),
+          tags$dd(if (meta$has_3d) "yes" else "not available")
         ),
         tags$a(
           href = atlas_pkgdown_url(meta$package),

@@ -20,7 +20,7 @@ regions_server <- function(id, atlas_id) {
   moduleServer(id, function(input, output, session) {
     regions <- reactive({
       atlas <- get_atlas(atlas_id())
-      core <- as.data.frame(atlas$core)
+      core <- as.data.frame(ggseg.formats::atlas_core(atlas))
       palette <- ggseg.formats::atlas_plot_palette(atlas)
       core$colour <- unname(palette[core$label])
       core[, c("hemi", "region", "label", "colour")]
@@ -38,12 +38,15 @@ regions_server <- function(id, atlas_id) {
     )
 
     output$csv <- downloadHandler(
-      filename = function() paste0(atlas_meta(atlas_id())$object, "-regions.csv"),
-      content = function(file) utils::write.csv(regions(), file, row.names = FALSE)
+      filename = function() {
+        paste0(atlas_meta(atlas_id())$object, "-regions.csv")
+      },
+      content = function(file) {
+        utils::write.csv(regions(), file, row.names = FALSE)
+      }
     )
 
     code <- reactive({
-      meta <- atlas_meta(atlas_id())
       atlas <- atlas_expr(atlas_id(), "ggseg")
       c(
         atlas_libraries(atlas_id(), "ggseg"),
@@ -65,6 +68,7 @@ swatch_html <- function(colours) {
   shown <- ifelse(is.na(colours), "transparent", colours)
   sprintf(
     '<span class="swatch" style="background:%s"></span> %s',
-    shown, ifelse(is.na(colours), "—", colours)
+    shown,
+    ifelse(is.na(colours), "—", colours)
   )
 }

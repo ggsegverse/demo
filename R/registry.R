@@ -13,7 +13,8 @@ type_labels <- c(
   cortical = "Cortical surface",
   subcortical = "Subcortical volume",
   cerebellar = "Cerebellar flatmap",
-  tract = "White matter tracts"
+  tract = "White matter tracts",
+  hippocampal = "Hippocampal subfields"
 )
 
 atlas_choices <- function(registry = atlas_registry) {

@@ -21,7 +21,9 @@ describe("brand_colour()", {
   })
 
   it("falls back to a palette swatch when no role is named", {
-    expect_false("warning" %in% setdiff(names(ggsegverse_brand$color), "palette"))
+    expect_false(
+      "warning" %in% setdiff(names(ggsegverse_brand$color), "palette")
+    )
     expect_equal(brand_colour("warning"), "#e5a663")
   })
 
@@ -49,8 +51,10 @@ describe("brand_font_spec()", {
 describe("brand_sass_variables()", {
   it("exposes every palette swatch to the stylesheet", {
     vars <- brand_sass_variables()
-    expect_true(all(paste0("ggseg-", c("teal-dark", "plum", "mauve")) %in%
-                      names(vars)))
+    expect_true(all(
+      paste0("ggseg-", c("teal-dark", "plum", "mauve")) %in%
+        names(vars)
+    ))
   })
 
   it("exposes the dark roles the colour-mode overrides need", {
@@ -116,13 +120,19 @@ describe("embedded mode", {
 
 describe("embedded colour mode", {
   it("accepts a mode from the query string and from the parent page", {
-    js <- paste(readLines(app_file("www/app.js"), warn = FALSE), collapse = "\n")
+    js <- paste(
+      readLines(app_file("www/app.js"), warn = FALSE),
+      collapse = "\n"
+    )
     expect_match(js, 'params.get("mode")', fixed = TRUE)
     expect_match(js, '"ggsegverse-set-mode"', fixed = TRUE)
   })
 
   it("ignores any mode that is not light or dark", {
-    js <- paste(readLines(app_file("www/app.js"), warn = FALSE), collapse = "\n")
+    js <- paste(
+      readLines(app_file("www/app.js"), warn = FALSE),
+      collapse = "\n"
+    )
     expect_match(
       js,
       'if (mode !== "light" && mode !== "dark") return;',

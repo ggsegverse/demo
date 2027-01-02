@@ -3,8 +3,20 @@ describe("atlas_registry", {
     expect_true(nrow(atlas_registry) > 0)
     expect_named(
       atlas_registry,
-      c("package", "object", "atlas", "type", "n_regions", "n_labels",
-        "hemispheres", "views", "has_2d", "has_3d", "id", "label")
+      c(
+        "package",
+        "object",
+        "atlas",
+        "type",
+        "n_regions",
+        "n_labels",
+        "hemispheres",
+        "views",
+        "has_2d",
+        "has_3d",
+        "id",
+        "label"
+      )
     )
   })
 

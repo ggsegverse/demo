@@ -35,6 +35,8 @@ install.packages(
 - **Cerebellar** — drawn on the SUIT flatmap in 2D and the SUIT surface in 3D.
 - **Tract** — white matter bundles, drawn as slices in 2D and as tubes in 3D,
   optionally coloured by orientation.
+- **Hippocampal** — hippocampal subfields, drawn on a flatmap in 2D and on
+  the hippocampal surface in 3D.
 
 ## Citing
 
