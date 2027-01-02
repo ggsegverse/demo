@@ -39,11 +39,11 @@ The atlas packages the app needs are listed in `R/atlas_packages.R`.
 | `R/registry.R` | the atlas registry and lazy atlas loading |
 | `R/code_gen.R` | snippet generation, and `run_code()` which evaluates it |
 | `R/mod_*.R` | Shiny modules: atlas picker, 2D view, 3D view, regions, code panel |
-| `R/atlas_packages.R` | generated `library()` calls, one per atlas package |
+| `R/atlas_packages.R` | generated, not committed: `library()` calls, one per atlas package |
 | `R/brand.R` | reads the ggsegverse brand and builds the bslib theme |
 | `brand/` | the synced ggsegverse brand definition |
 | `scss/ggsegverse.scss` | app styling, mirroring the pkgdown theme |
-| `data/atlas_registry.rds` | generated index of every available atlas |
+| `data/atlas_registry.rds` | generated, not committed: index of every atlas the demo can draw |
 | `data-raw/` | the scripts that generate the two files above, and `manifest.json` |
 
 ## Theming
@@ -87,15 +87,19 @@ Colour mode follows the system by default and can be switched in the sidebar.
 Switching it changes the plot theme control rather than restyling the figure
 behind your back, so the snippet on screen still reproduces what you see.
 
-## Regenerating the registry
+## Generating the registry
 
-After installing or updating atlas packages:
+The registry and `R/atlas_packages.R` are not committed, so generate them
+before running the app or the tests locally, and again after installing or
+updating atlas packages:
 
 ```r
-source("data-raw/build_registry.R")   # rebuilds data/atlas_registry.rds and R/atlas_packages.R
+source("data-raw/build_registry.R")   # writes data/atlas_registry.rds and R/atlas_packages.R
 source("data-raw/sync_brand.R")       # re-pulls the brand assets
-source("data-raw/write_manifest.R")   # rebuilds manifest.json
 ```
+
+`build_registry.R` renders every atlas and leaves out the ones the demo cannot
+draw, listing them with the reason.
 
 `build_registry.R` only picks up atlas packages that are **published on the
 ggsegverse r-universe**, since a locally-installed development build cannot be
@@ -116,9 +120,17 @@ Live at
 <https://drmowinckels-ggsegverse-demo.share.connect.posit.cloud>, and embedded
 in the [ggsegverse website](https://ggsegverse.github.io) playground.
 
-The app deploys to [Posit Connect Cloud](https://connect.posit.cloud) from this
-repository, republishing automatically on every push to `main`. Connect Cloud reads `manifest.json`, which must sit next to `app.R`
-and must be regenerated whenever the package set changes.
+The app deploys to [Posit Connect Cloud](https://connect.posit.cloud) from the
+`deploy` branch, which only CI writes to. Every CI run installs the latest
+ggsegverse packages, generates the registry, brand and `manifest.json`, and
+tests the result. On `main`, a passing run commits the app plus those generated
+files to `deploy`, and Connect Cloud republishes on that push. CI runs on every
+push to `main`, weekly, on a release of any ggsegverse package, and on demand
+from the Actions tab.
+
+`manifest.json` is generated at deploy time, not committed, because r-universe
+serves only the newest build of each package: a committed manifest soon pins
+versions that can no longer be downloaded, and the deploy fails.
 
 Two constraints worth knowing:
 
