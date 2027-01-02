@@ -1,0 +1,172 @@
+name: tests
+
+# Every run builds the demo against the latest ggsegverse packages: the atlas
+# registry, brand and manifest.json are regenerated, then tested. On main, a
+# passing run commits the result to the deploy branch, which Connect Cloud
+# publishes. The manifest is minutes old when Connect reads it, so it never
+# pins a package version r-universe has already replaced. Besides pushes, it
+# runs weekly and on a release of any ggsegverse package (repository_dispatch).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+  repository_dispatch:
+    types: [package-release]
+
+jobs:
+  style:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: posit-dev/setup-air@v1
+
+      - run: air format . --check
+
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'deploy' || github.ref }}
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      GGSEGDEMO_FULL_TESTS: "1"
+      DEPLOY: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "4.6.0"
+          use-public-rspm: true
+          extra-repositories: https://ggsegverse.r-universe.dev
+
+      # CI tools only, none of which the app depends on: pak records the
+      # packages named here with a source manifest.json cannot use, which
+      # write_manifest.R rejects. withr and jsonlite, which the app does use,
+      # come in as dependencies of testthat and rsconnect. Whatever the app
+      # runs on is installed in the next step with install.packages().
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: |
+            any::lintr
+            any::testthat
+            any::rsconnect
+
+      - name: Install the app's packages
+        run: |
+          # r-universe first: the atlas packages depend on development
+          # versions of ggseg.formats that the CRAN releases do not satisfy.
+          repos <- c(
+            ggsegverse = "https://ggsegverse.r-universe.dev",
+            getOption("repos")
+          )
+          app <- c("shiny", "bslib", "bsicons", "DT", "ggplot2", "sass", "yaml")
+          core <- c("ggseg.formats", "ggseg", "ggseg3d", "ggseg.meshes")
+          published <- rownames(available.packages(repos = repos[["ggsegverse"]]))
+          atlases <- grep("^ggseg[A-Z]", published, value = TRUE)
+          pkgs <- unique(c(app, core, atlases))
+
+          install.packages(pkgs, repos = repos)
+
+          # An atlas package that will not install is left out of the
+          # registry like one that will not draw, instead of stopping the run.
+          missing <- setdiff(pkgs, rownames(installed.packages()))
+          required <- intersect(missing, c(app, core))
+          if (length(required)) {
+            stop("failed to install: ", toString(required))
+          }
+          if (length(missing)) {
+            warning("left out, failed to install: ", toString(missing))
+          }
+
+          # A CRAN ggseg.formats here would break every atlas package at load
+          # time, so fail now with a clear message rather than deep in a test.
+          formats <- packageVersion("ggseg.formats")
+          if (formats < "0.0.4.9004") {
+            stop(
+              "ggseg.formats ", formats, " came from CRAN; ",
+              "the atlas packages need the r-universe development version"
+            )
+          }
+        shell: Rscript {0}
+
+      # build_registry.R renders every atlas and leaves out the ones the demo
+      # cannot draw; their reasons go into the run summary.
+      - name: Generate registry, brand and manifest
+        env:
+          DROPPED_ATLASES_FILE: ${{ runner.temp }}/dropped-atlases.md
+        run: |
+          Rscript data-raw/build_registry.R
+          Rscript data-raw/sync_brand.R
+          Rscript data-raw/write_manifest.R
+          {
+            echo "### Atlases left out because the demo cannot draw them"
+            echo
+            if [ -s "$DROPPED_ATLASES_FILE" ]; then
+              cat "$DROPPED_ATLASES_FILE"
+            else
+              echo "None."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run tests
+        run: testthat::test_dir("tests/testthat", stop_on_failure = TRUE)
+        shell: Rscript {0}
+
+      # Load the app as Shiny does, so lintr sees the packages app.R attaches
+      # and the functions defined in sibling files under R/.
+      - name: Lint
+        shell: Rscript {0}
+        run: |
+          library(shiny)
+          library(bslib)
+          invisible(lapply(
+            setdiff(list.files("R", full.names = TRUE), "R/atlas_packages.R"),
+            sys.source,
+            envir = globalenv()
+          ))
+          lints <- lintr::lint_dir(".")
+          print(lints)
+          if (length(lints)) stop(length(lints), " lints")
+
+      # Connect Cloud publishes the deploy branch on every push to it. Each
+      # deploy is one commit on top of the last, holding the app as tested
+      # here, generated files included. Nothing is pushed when none changed,
+      # unless the run was started by hand, which forces a republish.
+      - name: Publish to the deploy branch
+        if: env.DEPLOY == 'true'
+        run: |
+          # A re-run of an older run keeps its commit; never deploy that over
+          # a newer main.
+          if [ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]; then
+            echo "Not deployed: main has moved past ${GITHUB_SHA::7}." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git add -f manifest.json data/atlas_registry.rds R/atlas_packages.R
+          git add brand www
+          tree=$(git write-tree)
+          parent=""
+          if git fetch -q --depth 1 origin deploy; then
+            parent=$(git rev-parse FETCH_HEAD)
+          fi
+          if [ "${{ github.event_name }}" != workflow_dispatch ] && [ -n "$parent" ] &&
+            [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
+            echo "Nothing changed since the last deploy." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          commit=$(git commit-tree "$tree" ${parent:+-p "$parent"} \
+            -m "Deploy ${GITHUB_SHA::7} (${{ github.event_name }} run ${{ github.run_id }})")
+          git push origin "$commit:refs/heads/deploy"
+          echo "Published $commit to the deploy branch." >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
