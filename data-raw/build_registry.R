@@ -59,7 +59,7 @@ describe_atlas <- function(atlas, pkg, object) {
     n_labels = length(atlas_labels(atlas)),
     hemispheres = paste(sort(unique(atlas_core(atlas)$hemi)), collapse = ","),
     views = paste(atlas_views(atlas), collapse = ","),
-    has_2d = !is.null(atlas_sf(atlas)),
+    has_2d = has_atlas_geom(atlas),
     has_3d = has_atlas_3d(atlas),
     stringsAsFactors = FALSE
   )
