@@ -136,6 +136,10 @@ jobs:
             fi
           } > "${{ runner.temp }}/sync-pr-body.md"
 
+      - name: Run tests
+        run: testthat::test_dir("tests/testthat", stop_on_failure = TRUE)
+        shell: Rscript {0}
+
       # Load the app as Shiny does, so lintr sees the packages app.R attaches
       # and the functions defined in sibling files under R/.
       - name: Lint
@@ -144,17 +148,14 @@ jobs:
         run: |
           library(shiny)
           library(bslib)
-          app_files <- list.files("R", full.names = TRUE)
-          for (f in setdiff(app_files, "R/atlas_packages.R")) {
-            sys.source(f, envir = globalenv())
-          }
+          invisible(lapply(
+            setdiff(list.files("R", full.names = TRUE), "R/atlas_packages.R"),
+            sys.source,
+            envir = globalenv()
+          ))
           lints <- lintr::lint_dir(".")
           print(lints)
           if (length(lints)) stop(length(lints), " lints")
-
-      - name: Run tests
-        run: testthat::test_dir("tests/testthat", stop_on_failure = TRUE)
-        shell: Rscript {0}
 
       # Only reached when the regenerated demo passes its tests; does nothing
       # when the regeneration changed no file.
