@@ -49,27 +49,19 @@ jobs:
           use-public-rspm: true
           extra-repositories: https://ggsegverse.r-universe.dev
 
-      # Only the packages that genuinely come from CRAN. The ggsegverse ones
-      # are installed below, because pak resolves them to their CRAN releases,
-      # and the atlas packages need the development ggseg.formats. Plain names,
-      # not , which pak records as a source manifest.json cannot use.
+      # CI tools only, none of which the app depends on: pak records the
+      # packages named here with a source manifest.json cannot use, which
+      # write_manifest.R rejects. withr and jsonlite, which the app does use,
+      # come in as dependencies of testthat and rsconnect. Whatever the app
+      # runs on is installed in the next step with install.packages().
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           packages: |
-            lintr
-            testthat
-            withr
-            shiny
-            bslib
-            bsicons
-            DT
-            ggplot2
-            sass
-            yaml
-            jsonlite
-            rsconnect
+            any::lintr
+            any::testthat
+            any::rsconnect
 
-      - name: Install ggsegverse packages
+      - name: Install the app's packages
         run: |
           # r-universe first: the atlas packages depend on development
           # versions of ggseg.formats that the CRAN releases do not satisfy.
@@ -77,18 +69,20 @@ jobs:
             ggsegverse = "https://ggsegverse.r-universe.dev",
             getOption("repos")
           )
+          app <- c("shiny", "bslib", "bsicons", "DT", "ggplot2", "sass", "yaml")
           core <- c("ggseg.formats", "ggseg", "ggseg3d", "ggseg.meshes")
           published <- rownames(available.packages(repos = repos[["ggsegverse"]]))
           atlases <- grep("^ggseg[A-Z]", published, value = TRUE)
-          pkgs <- unique(c(core, atlases))
+          pkgs <- unique(c(app, core, atlases))
 
           install.packages(pkgs, repos = repos)
 
           # An atlas package that will not install is left out of the
           # registry like one that will not draw, instead of stopping the run.
           missing <- setdiff(pkgs, rownames(installed.packages()))
-          if (length(intersect(missing, core))) {
-            stop("failed to install: ", toString(intersect(missing, core)))
+          required <- intersect(missing, c(app, core))
+          if (length(required)) {
+            stop("failed to install: ", toString(required))
           }
           if (length(missing)) {
             warning("left out, failed to install: ", toString(missing))
