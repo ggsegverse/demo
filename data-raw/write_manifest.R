@@ -63,7 +63,7 @@ message(length(packages), " packages from: ", toString(unique(sources)))
 installable <- sources %in% names(getOption("repos")) & grepl("^https://", urls)
 if (!all(installable)) {
   stop(
-    "Connect Cloud cannot install these packages as recorded in manifest.json:\n",
+    "Connect Cloud cannot install these manifest.json packages:\n",
     paste0(
       "  ",
       names(packages)[!installable],
