@@ -71,6 +71,7 @@ rownames(registry) <- NULL
 
 # The app is sourced against the candidate registry so each atlas is drawn
 # with exactly the snippet a visitor would get.
+dir.create("data", showWarnings = FALSE)
 saveRDS(registry, "data/atlas_registry.rds")
 for (pkg in c("ggplot2", "ggseg", "ggseg3d", unique(registry$package))) {
   suppressPackageStartupMessages(library(pkg, character.only = TRUE))

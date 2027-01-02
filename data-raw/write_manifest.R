@@ -48,5 +48,31 @@ if (package_version(manifest$platform) > package_version(max_connect_cloud_r)) {
 }
 
 packages <- manifest$packages
-sources <- unique(vapply(packages, function(p) p$Source, character(1)))
-message(length(packages), " packages from: ", toString(sources))
+sources <- vapply(
+  packages,
+  function(p) p$Source %||% NA_character_,
+  character(1)
+)
+urls <- vapply(
+  packages,
+  function(p) p$Repository %||% NA_character_,
+  character(1)
+)
+message(length(packages), " packages from: ", toString(unique(sources)))
+
+installable <- sources %in% names(getOption("repos")) & grepl("^https://", urls)
+if (!all(installable)) {
+  stop(
+    "Connect Cloud cannot install these manifest.json packages:\n",
+    paste0(
+      "  ",
+      names(packages)[!installable],
+      ": Source ",
+      sources[!installable],
+      ", Repository ",
+      urls[!installable],
+      collapse = "\n"
+    ),
+    "\nReinstall them from a named repository, e.g. not through pak's any::."
+  )
+}
