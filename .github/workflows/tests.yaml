@@ -33,11 +33,23 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          packages: any::lintr
+          packages: |
+            any::lintr
+            any::shiny
+            any::bslib
+            any::yaml
 
+      # Load the app as Shiny does, so lintr sees the packages app.R attaches
+      # and the functions defined in sibling files under R/.
       - name: Lint
         shell: Rscript {0}
         run: |
+          library(shiny)
+          library(bslib)
+          app_files <- list.files("R", full.names = TRUE)
+          for (f in setdiff(app_files, "R/atlas_packages.R")) {
+            sys.source(f, envir = globalenv())
+          }
           lints <- lintr::lint_dir(".")
           print(lints)
           if (length(lints)) stop(length(lints), " lints")
