@@ -27,33 +27,6 @@ jobs:
 
       - run: air format . --check
 
-      - uses: r-lib/actions/setup-r@v2
-        with:
-          use-public-rspm: true
-
-      - uses: r-lib/actions/setup-r-dependencies@v2
-        with:
-          packages: |
-            any::lintr
-            any::shiny
-            any::bslib
-            any::yaml
-
-      # Load the app as Shiny does, so lintr sees the packages app.R attaches
-      # and the functions defined in sibling files under R/.
-      - name: Lint
-        shell: Rscript {0}
-        run: |
-          library(shiny)
-          library(bslib)
-          app_files <- list.files("R", full.names = TRUE)
-          for (f in setdiff(app_files, "R/atlas_packages.R")) {
-            sys.source(f, envir = globalenv())
-          }
-          lints <- lintr::lint_dir(".")
-          print(lints)
-          if (length(lints)) stop(length(lints), " lints")
-
   test:
     runs-on: ubuntu-latest
     permissions:
@@ -79,6 +52,7 @@ jobs:
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           packages: |
+            any::lintr
             any::testthat
             any::withr
             any::shiny
@@ -161,6 +135,22 @@ jobs:
               echo "None."
             fi
           } > "${{ runner.temp }}/sync-pr-body.md"
+
+      # Load the app as Shiny does, so lintr sees the packages app.R attaches
+      # and the functions defined in sibling files under R/.
+      - name: Lint
+        if: env.SYNC != 'true'
+        shell: Rscript {0}
+        run: |
+          library(shiny)
+          library(bslib)
+          app_files <- list.files("R", full.names = TRUE)
+          for (f in setdiff(app_files, "R/atlas_packages.R")) {
+            sys.source(f, envir = globalenv())
+          }
+          lints <- lintr::lint_dir(".")
+          print(lints)
+          if (length(lints)) stop(length(lints), " lints")
 
       - name: Run tests
         run: testthat::test_dir("tests/testthat", stop_on_failure = TRUE)
