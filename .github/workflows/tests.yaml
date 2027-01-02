@@ -51,22 +51,23 @@ jobs:
 
       # Only the packages that genuinely come from CRAN. The ggsegverse ones
       # are installed below, because pak resolves them to their CRAN releases,
-      # and the atlas packages need the development ggseg.formats.
+      # and the atlas packages need the development ggseg.formats. Plain names,
+      # not , which pak records as a source manifest.json cannot use.
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           packages: |
-            any::lintr
-            any::testthat
-            any::withr
-            any::shiny
-            any::bslib
-            any::bsicons
-            any::DT
-            any::ggplot2
-            any::sass
-            any::yaml
-            any::jsonlite
-            any::rsconnect
+            lintr
+            testthat
+            withr
+            shiny
+            bslib
+            bsicons
+            DT
+            ggplot2
+            sass
+            yaml
+            jsonlite
+            rsconnect
 
       - name: Install ggsegverse packages
         run: |
