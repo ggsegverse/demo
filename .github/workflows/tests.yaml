@@ -2,8 +2,8 @@ name: tests
 
 # Every run builds the demo against the latest ggsegverse packages: the atlas
 # registry, brand and manifest.json are regenerated, then tested. On main, a
-# passing run commits the result to the deploy branch, which Connect Cloud
-# publishes. The manifest is minutes old when Connect reads it, so it never
+# passing run commits what changed back to main, and Connect Cloud publishes
+# that push. The manifest is minutes old when Connect reads it, so it never
 # pins a package version r-universe has already replaced. Besides pushes, it
 # runs weekly and on a release of any ggsegverse package (repository_dispatch).
 on:
@@ -138,35 +138,30 @@ jobs:
           print(lints)
           if (length(lints)) stop(length(lints), " lints")
 
-      # Connect Cloud publishes the deploy branch on every push to it. Each
-      # deploy is one commit on top of the last, holding the app as tested
-      # here, generated files included. Nothing is pushed when none changed,
-      # unless the run was started by hand, which forces a republish.
-      - name: Publish to the deploy branch
+      # Connect Cloud publishes main on every push, and only offers the
+      # default branch, so the fresh generated files are committed back to
+      # main. A push with GITHUB_TOKEN starts no workflow run, so this does
+      # not loop. Nothing is pushed when nothing changed, unless the run was
+      # started by hand, which forces a republish.
+      - name: Publish to main
         if: env.DEPLOY == 'true'
         run: |
-          # A re-run of an older run keeps its commit; never deploy that over
+          # A re-run of an older run keeps its commit; never publish that over
           # a newer main.
           if [ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]; then
-            echo "Not deployed: main has moved past ${GITHUB_SHA::7}." >> "$GITHUB_STEP_SUMMARY"
+            echo "Not published: main has moved past ${GITHUB_SHA::7}." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          git add -f manifest.json data/atlas_registry.rds R/atlas_packages.R
-          git add brand www
-          tree=$(git write-tree)
-          parent=""
-          if git fetch -q --depth 1 origin deploy; then
-            parent=$(git rev-parse FETCH_HEAD)
-          fi
-          if [ "${{ github.event_name }}" != workflow_dispatch ] && [ -n "$parent" ] &&
-            [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
-            echo "Nothing changed since the last deploy." >> "$GITHUB_STEP_SUMMARY"
+          git add manifest.json data/atlas_registry.rds R/atlas_packages.R brand www
+          if git diff --cached --quiet && [ "${{ github.event_name }}" != workflow_dispatch ]; then
+            echo "Nothing changed; Connect Cloud already has this build." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          commit=$(git commit-tree "$tree" ${parent:+-p "$parent"} \
-            -m "Deploy ${GITHUB_SHA::7} (${{ github.event_name }} run ${{ github.run_id }})")
-          git push origin "$commit:refs/heads/deploy"
-          echo "Published $commit to the deploy branch." >> "$GITHUB_STEP_SUMMARY"
+          git commit --allow-empty -q \
+            -m "Regenerate manifest and atlas registry for ${GITHUB_SHA::7}" \
+            -m "From the ${{ github.event_name }} run ${{ github.run_id }}, against the latest ggsegverse packages."
+          git push origin HEAD:refs/heads/main
+          echo "Published $(git rev-parse --short HEAD) to main." >> "$GITHUB_STEP_SUMMARY"
         shell: bash
